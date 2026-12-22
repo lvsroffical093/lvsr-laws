@@ -138,8 +138,12 @@ def laws_keyboard(chat_type, bot_username):
 
 def setup():
     me = call("getMe")
-    # Убираем вебхук, который оставил Puzzle Bot (иначе бот не получит сообщения).
-    call("deleteWebhook", drop_pending_updates=False)
+    # Если бот уже работает в Cloudflare (вебхук подключён), компьютерная версия
+    # не нужна: выходим и НЕ трогаем вебхук, иначе сломаем облачного бота.
+    hook = call("getWebhookInfo").get("url", "")
+    if hook:
+        log(f"Бот работает в облаке ({hook.split('//')[-1].split('/')[0]}). Компьютерная версия не запускается.")
+        raise SystemExit(0)
     # Кнопка меню слева от поля ввода в личке с ботом.
     call("setChatMenuButton", menu_button={"type": "web_app", "text": "Меню", "web_app": {"url": WEBAPP_URL}})
     commands = [{"command": "info", "description": "Информационное табло для прочтения Конституции или правил"}]
@@ -216,7 +220,7 @@ def main():
         try:
             bot_username = setup()
             break
-        except KeyboardInterrupt:
+        except (KeyboardInterrupt, SystemExit):
             return
         except Exception as e:
             log("Не удалось подключиться к Telegram, пробую снова через 15 секунд:", e)
